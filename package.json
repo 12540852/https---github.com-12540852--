@@ -11,7 +11,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rules": "vitest run tests/firestore.rules.test.ts",
+    "test:rules": "vitest run --config vitest.rules.config.ts",
     "fetch:prices": "node scripts/fetch-market-prices.mjs"
   },
   "dependencies": {
