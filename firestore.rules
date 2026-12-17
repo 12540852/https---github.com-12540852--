@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validTx() {
+      let d = request.resource.data;
+      return d.amount is int
+        && (d.type == 'adjust' || d.amount > 0)
+        && d.type in ['expense', 'income', 'transfer', 'adjust']
+        && d.accountId is string
+        && d.accountId.size() > 0
+        && (d.type != 'transfer' || (d.toAccountId is string && d.toAccountId.size() > 0 && d.toAccountId != d.accountId))
+        && d.date is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Transactions: validate field types and integrity on create/update
+      match /transactions/{txId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validTx();
+      }
+
+      // Other subcollections: strictly whitelisted
+      match /{col}/{docId} {
+        allow read, write: if isOwner(uid)
+          && col in [
+            'accounts',
+            'categories',
+            'trades',
+            'assets',
+            'allocationTargets',
+            'budgets',
+            'goals',
+            'snapshots'
+          ];
+      }
+    }
+
+    // Market prices & FX rates: authenticated read-only, written only by GitHub Actions Admin SDK
+    match /marketPrices/{symbol} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /fxRates/{pair} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}

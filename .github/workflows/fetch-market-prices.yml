@@ -1,0 +1,22 @@
+name: Sync Daily TWSE/TPEx Market Prices
+
+on:
+  schedule:
+    # Mon-Fri 15:30 Asia/Taipei (07:30 UTC)
+    - cron: '30 7 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  sync-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch TWSE/TPEx closing prices and FX rates
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: npm run fetch:prices
